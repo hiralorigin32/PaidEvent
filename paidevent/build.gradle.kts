@@ -3,7 +3,7 @@ plugins {
     id("maven-publish")
 }
 
-val libVersion = "1.0.0-alpha-01"
+val libVersion = "1.0.0-alpha-02"
 
 android {
     namespace = "com.ogmediaapps.paidevent"

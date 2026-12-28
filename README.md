@@ -35,7 +35,31 @@ flowchart LR
 
 ## 🚀 Setup
 
-### 1. Configure Firebase
+### 1. Add the dependency
+
+Add the JitPack repository in `settings.gradle.kts`:
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://jitpack.io") }
+    }
+}
+```
+
+Add the library in your app's `build.gradle.kts`:
+
+```kotlin
+dependencies {
+    implementation("com.github.hiralorigin32:PaidEvent:1.0.0-alpha-01")
+}
+```
+
+Firebase Analytics comes with the library, so you don't need to add it separately.
+
+### 2. Configure Firebase
 
 1. In the Firebase console, register an Android app with your app's package name.
 2. Put `google-services.json` in your app's module folder.
@@ -44,7 +68,7 @@ flowchart LR
 > [!IMPORTANT]
 > Do all of this in your app, not in this library.
 
-### 2. Initialize
+### 3. Initialize
 
 Call `init` once from your `Application` class:
 

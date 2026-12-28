@@ -23,5 +23,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PaidEvent"
-include(":app")
+include(":paidevent")
  
