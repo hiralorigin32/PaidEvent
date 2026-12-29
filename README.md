@@ -53,7 +53,7 @@ Add the library in your app's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("com.github.hiralorigin32:PaidEvent:1.0.0-alpha-02")
+    implementation("com.github.hiralorigin32:PaidEvent:1.0.0-alpha-03")
 }
 ```
 
