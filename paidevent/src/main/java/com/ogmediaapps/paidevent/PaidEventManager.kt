@@ -20,17 +20,21 @@ object PaidEventManager {
     private const val THRESHOLD_001_MICROS = 10_000L    // $0.01
     private const val THRESHOLD_005_MICROS = 50_000L    // $0.05
     private const val THRESHOLD_01_MICROS = 100_000L    // $0.10
+    private const val THRESHOLD_025_MICROS = 250_000L   // $0.25
 
     // SharedPreferences keys
     private const val PREF_CACHE_001 = "troas_cache_micros_001"
     private const val PREF_CACHE_005 = "troas_cache_micros_005"
     private const val PREF_CACHE_01 = "troas_cache_micros_01"
+    private const val PREF_CACHE_025 = "troas_cache_micros_025"
     private const val PREF_ENABLED = "troas_tracking_enabled"
 
     // Event names
     private const val EVENT_001 = "Total_Ads_Revenue_001"
     private const val EVENT_005 = "Total_Ads_Revenue_005"
     private const val EVENT_01 = "Total_Ads_Revenue_01"
+
+    private const val EVENT_025 = "Total_Ads_Revenue_025"
 
     // In-memory cache of the pref, defaults to true until init() loads the real value
     @Volatile
@@ -73,6 +77,7 @@ object PaidEventManager {
         processThreshold(prefKey = PREF_CACHE_001, thresholdMicros = THRESHOLD_001_MICROS, eventName = EVENT_001, incomingMicros = valueMicros, currency = safeCurrency)
         processThreshold(prefKey = PREF_CACHE_005, thresholdMicros = THRESHOLD_005_MICROS, eventName = EVENT_005, incomingMicros = valueMicros, currency = safeCurrency)
         processThreshold(prefKey = PREF_CACHE_01, thresholdMicros = THRESHOLD_01_MICROS, eventName = EVENT_01, incomingMicros = valueMicros, currency = safeCurrency)
+        processThreshold(prefKey = PREF_CACHE_025, thresholdMicros = THRESHOLD_025_MICROS, eventName = EVENT_025, incomingMicros = valueMicros, currency = safeCurrency)
     }
 
     private fun processThreshold(prefKey: String, thresholdMicros: Long, eventName: String, incomingMicros: Long, currency: String) {

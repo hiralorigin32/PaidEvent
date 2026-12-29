@@ -16,7 +16,7 @@
 
 ## ✨ Features
 
-- 📊 **Three thresholds** tracked independently: `0.01`, `0.05` and `0.10`
+- 📊 **Four thresholds** tracked independently: `0.01`, `0.05`, `0.10` and `0.25`
 - 💾 **Persistent totals** that survive app restarts
 - 🔀 **On/off switch** for tracking, saved between sessions
 - 🧩 **One simple class**: `PaidEventManager`
@@ -119,6 +119,7 @@ val enabled = PaidEventManager.isPaidEventTrackingEnabled()
 | `Total_Ads_Revenue_001` | 0.01 | 10,000 |
 | `Total_Ads_Revenue_005` | 0.05 | 50,000 |
 | `Total_Ads_Revenue_01` | 0.10 | 100,000 |
+| `Total_Ads_Revenue_025` | 0.25 | 250,000 |
 
 Each event carries two parameters: `value` (double) and `currency` (string).
 
