@@ -3,10 +3,10 @@ plugins {
     id("maven-publish")
 }
 
-val libVersion = "1.0.0-alpha-03"
+val libVersion = "1.0.0-alpha-04"
 
 android {
-    namespace = "com.ogmediaapps.paidevent"
+    namespace = "com.ogmediaapps.signalcore"
     compileSdk {
         version = release(37)
     }
@@ -50,4 +50,5 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
+
 }

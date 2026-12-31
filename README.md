@@ -18,15 +18,19 @@
 
 - 📊 **Four thresholds** tracked independently: `0.01`, `0.05`, `0.10` and `0.25`
 - 💾 **Persistent totals** that survive app restarts
+- 📈 **Per-impression events** logged along with the threshold events
 - 🔀 **On/off switch** for tracking, saved between sessions
-- 🧩 **One simple class**: `PaidEventManager`
+- 🧩 **One simple class**: `SignalCoreManager`
 
 ## 🔄 How it works
 
 ```mermaid
 flowchart LR
-    A[Ad paid event] --> B[PaidEventManager]
-    B --> C[Add to saved total]
+    A[Ad paid event] --> B[SignalCoreManager]
+    B --> H[Log Total_Ads_Revenue]
+    B --> I{onPaidEvent?}
+    I -- Yes --> J[Log Total_Ads_Revenue_Minus]
+    I -- Yes --> C[Add to saved totals]
     C --> D{Threshold reached?}
     D -- Yes --> E[Log Firebase event]
     E --> F[Reset total to 0]
@@ -53,7 +57,7 @@ Add the library in your app's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("com.github.hiralorigin32:PaidEvent:1.0.0-alpha-03")
+    implementation("com.github.hiralorigin32:PaidEvent:1.0.0-alpha-04")
 }
 ```
 
@@ -74,12 +78,12 @@ Call `init` once from your `Application` class:
 
 ```kotlin
 import android.app.Application
-import com.ogmediaapps.paidevent.PaidEventManager
+import com.ogmediaapps.signalcore.SignalCoreManager
 
 class MyApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        PaidEventManager.init(this)
+        SignalCoreManager.init(this)
     }
 }
 ```
@@ -98,21 +102,49 @@ Pass the value in **micros** (`1,000,000 micros = 1 currency unit`). Example wit
 
 ```kotlin
 ad.onPaidEventListener = OnPaidEventListener { adValue ->
-    PaidEventManager.trackAdRevenueMicros(adValue.valueMicros, adValue.currencyCode)
+    SignalCoreManager.trackAdRevenueMicros(adValue.valueMicros, adValue.currencyCode)
 }
+```
+
+#### The `onPaidEvent` flag
+
+`trackAdRevenueMicros` takes an optional third argument, `onPaidEvent`, which defaults to `true`.
+
+| `onPaidEvent` | What happens |
+|:---|:---|
+| `true` | Logs `Total_Ads_Revenue` and `Total_Ads_Revenue_Minus`, and adds the value to the threshold totals |
+| `false` | Logs `Total_Ads_Revenue` only; the threshold totals don't change |
+
+```kotlin
+SignalCoreManager.trackAdRevenueMicros(
+    valueMicros = adValue.valueMicros,
+    currencyCode = adValue.currencyCode,
+    onPaidEvent = false
+)
 ```
 
 ### Turn tracking on or off
 
 ```kotlin
-PaidEventManager.setPaidEventTrackingEnabled(false)
-val enabled = PaidEventManager.isPaidEventTrackingEnabled()
+SignalCoreManager.setPaidEventTrackingEnabled(false)
+val enabled = SignalCoreManager.isPaidEventTrackingEnabled()
 ```
 
 > [!NOTE]
 > Call `setPaidEventTrackingEnabled` only after `init`. A value set before that is not saved.
 
 ## 📈 Events
+
+### Per-impression events
+
+| Event | When it is logged |
+|:---|:---|
+| `Total_Ads_Revenue` | Every tracked impression |
+| `Total_Ads_Revenue_Minus` | Only when `onPaidEvent` is `true` |
+
+Both carry that single impression's revenue.
+
+### Threshold events
 
 | Event | Threshold | Micros |
 |:---|:---:|---:|
@@ -121,17 +153,18 @@ val enabled = PaidEventManager.isPaidEventTrackingEnabled()
 | `Total_Ads_Revenue_01` | 0.10 | 100,000 |
 | `Total_Ads_Revenue_025` | 0.25 | 250,000 |
 
-Each event carries two parameters: `value` (double) and `currency` (string).
-
 When a total reaches its threshold, the **whole accumulated total** is sent and that counter resets to `0`.
+
+Every event carries two parameters: `value` (double) and `currency` (string).
 
 ## 💡 Good to know
 
 | Case | Behaviour |
 |:---|:---|
+| Tracking turned off | Nothing is logged or saved |
 | Zero or negative value | Ignored |
 | `currencyCode` is `null` | Treated as `USD` |
-| Mixed currencies | Added together **without conversion**; the event carries the most recent currency |
+| Mixed currencies | Threshold totals are added together **without conversion**; the event carries the most recent currency |
 | Logging | Printed at **error level**, in release builds too |
 
 View the logs in Logcat:

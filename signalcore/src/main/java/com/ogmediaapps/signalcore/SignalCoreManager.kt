@@ -1,4 +1,4 @@
-package com.ogmediaapps.paidevent
+package com.ogmediaapps.signalcore
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -9,7 +9,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
 
-object PaidEventManager {
+object SignalCoreManager {
 
     const val DEFAULT_DEV_TAG = "PaidEvent"
     private lateinit var appContext: Context
@@ -33,12 +33,14 @@ object PaidEventManager {
     private const val EVENT_001 = "Total_Ads_Revenue_001"
     private const val EVENT_005 = "Total_Ads_Revenue_005"
     private const val EVENT_01 = "Total_Ads_Revenue_01"
-
     private const val EVENT_025 = "Total_Ads_Revenue_025"
+
+    private const val EVENT_TOTAL = "Total_Ads_Revenue"
+    private const val EVENT_MINUS = "Total_Ads_Revenue_Minus"
 
     // In-memory cache of the pref, defaults to true until init() loads the real value
     @Volatile
-    private var isPaidEventTrackingEnabled: Boolean = true
+    var allPaidEventTrackingEnabled: Boolean = true
 
 
     // MUST call once from Application class
@@ -46,22 +48,22 @@ object PaidEventManager {
         appContext = context.applicationContext
         sharedPref = appContext.getSharedPreferences("PaidEvtMgr", Context.MODE_PRIVATE)
         firebaseAnalytics = Firebase.analytics
-        isPaidEventTrackingEnabled = sharedPref.getBoolean(PREF_ENABLED, true)
-        logDebug(DEFAULT_DEV_TAG, "NextGenPaidEventManager initialized, trackingEnabled=$isPaidEventTrackingEnabled")
+        allPaidEventTrackingEnabled = sharedPref.getBoolean(PREF_ENABLED, true)
+        logDebug(DEFAULT_DEV_TAG, "NextGenPaidEventManager initialized, trackingEnabled=$allPaidEventTrackingEnabled")
     }
 
     fun setPaidEventTrackingEnabled(enabled: Boolean) {
-        isPaidEventTrackingEnabled = enabled
+        allPaidEventTrackingEnabled = enabled
         if (::sharedPref.isInitialized) {
             sharedPref.edit(commit = true) { putBoolean(PREF_ENABLED, enabled) }
         }
         logDebug(DEFAULT_DEV_TAG, "PaidEventTrackingEnabled set to $enabled")
     }
 
-    fun isPaidEventTrackingEnabled(): Boolean = isPaidEventTrackingEnabled
+    fun isPaidEventTrackingEnabled(): Boolean = allPaidEventTrackingEnabled
 
     @Synchronized
-    fun trackAdRevenueMicros(valueMicros: Long, currencyCode: String?) {
+    fun trackAdRevenueMicros(valueMicros: Long, currencyCode: String?, onPaidEvent: Boolean = true) {
         if (!::appContext.isInitialized || !::sharedPref.isInitialized || !::firebaseAnalytics.isInitialized) {
             logDebug(DEFAULT_DEV_TAG, "NextGenPaidEventManager NOT initialized")
             return
@@ -70,14 +72,31 @@ object PaidEventManager {
             logDebug(DEFAULT_DEV_TAG, "NextGenPaidEventManager tracking disabled, skipping")
             return
         }
+        // perticuler paid event
+
         logDebug(DEFAULT_DEV_TAG, "Fetch Values: adRevenue micros: $valueMicros, currency: $currencyCode")
         if (valueMicros <= 0L) return
+
         val safeCurrency = currencyCode ?: "USD"
         logDebug(DEFAULT_DEV_TAG, "Final Values: adRevenue micros: $valueMicros, currency: $safeCurrency")
-        processThreshold(prefKey = PREF_CACHE_001, thresholdMicros = THRESHOLD_001_MICROS, eventName = EVENT_001, incomingMicros = valueMicros, currency = safeCurrency)
-        processThreshold(prefKey = PREF_CACHE_005, thresholdMicros = THRESHOLD_005_MICROS, eventName = EVENT_005, incomingMicros = valueMicros, currency = safeCurrency)
-        processThreshold(prefKey = PREF_CACHE_01, thresholdMicros = THRESHOLD_01_MICROS, eventName = EVENT_01, incomingMicros = valueMicros, currency = safeCurrency)
-        processThreshold(prefKey = PREF_CACHE_025, thresholdMicros = THRESHOLD_025_MICROS, eventName = EVENT_025, incomingMicros = valueMicros, currency = safeCurrency)
+
+        if (onPaidEvent) {
+
+            processThreshold(prefKey = PREF_CACHE_001, thresholdMicros = THRESHOLD_001_MICROS, eventName = EVENT_001, incomingMicros = valueMicros, currency = safeCurrency)
+            processThreshold(prefKey = PREF_CACHE_005, thresholdMicros = THRESHOLD_005_MICROS, eventName = EVENT_005, incomingMicros = valueMicros, currency = safeCurrency)
+            processThreshold(prefKey = PREF_CACHE_01, thresholdMicros = THRESHOLD_01_MICROS, eventName = EVENT_01, incomingMicros = valueMicros, currency = safeCurrency)
+            processThreshold(prefKey = PREF_CACHE_025, thresholdMicros = THRESHOLD_025_MICROS, eventName = EVENT_025, incomingMicros = valueMicros, currency = safeCurrency)
+
+            totalEvent(eventName = EVENT_MINUS, incomingMicros = valueMicros, currency = safeCurrency)
+        }
+
+        totalEvent(eventName = EVENT_TOTAL, incomingMicros = valueMicros, currency = safeCurrency)
+
+    }
+
+    private fun totalEvent(eventName: String, incomingMicros: Long, currency: String) {
+        val value = incomingMicros / 1_000_000.0
+        logPaidEvent(eventName = eventName, value = value, currency = currency)
     }
 
     private fun processThreshold(prefKey: String, thresholdMicros: Long, eventName: String, incomingMicros: Long, currency: String) {
